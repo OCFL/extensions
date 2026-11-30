@@ -10,7 +10,9 @@
 
 This storage root extension describes a transparent OCFL storage layout for objects whose identifiers are URIs. The parts of each identifier are mapped directly to a multi-level directory path under the OCFL storage root, so the storage hierarchy reads like the identifiers.
 
-Every OCFL object identifier must be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1). The identifier is used directly to create nested paths under the OCFL storage root. An extra directory called `__object__` is added to the path to safely ensure that OCFL object is not nested under another OCFL object.
+Every OCFL object identifier must be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1). The identifier is used directly to create nested paths under the OCFL storage root.
+
+Each object root path ends with the `suffix` parameter, `/__object__` by default. The suffix marks the object root, so one identifier can be the start of another (`https://example.org/a` and `https://example.org/a/b`) without one OCFL object being inside another, which OCFL forbids ([E001](https://ocfl.io/1.1/spec/#E001), [E085](https://ocfl.io/1.1/spec/#E085)). For the same reason, an identifier is an error if a directory above its object root ends with the suffix: `https://example.org/a/__object__/b` would put an object inside the object root of `https://example.org/a`. The suffix can't be empty, since nesting then couldn't be ruled out from the identifier alone. The default uses double underscores because they rarely appear in real identifiers.
 
 The limitations of this layout are filesystem dependent, but are generally as follows:
 
@@ -20,8 +22,9 @@ The limitations of this layout are filesystem dependent, but are generally as fo
 ## Parameters
 
 * **Name:** suffix
-  * **Description:** The suffix to be appended to the end of the path
+  * **Description:** Appended, as written, to the path mapped from the identifier to give the object root path. With a leading `/` it adds a directory (`/__object__`: `a/b/__object__`); without one it extends the last directory name (`.object`: `a/b.object`).
   * **Type:** string
+  * **Constraints:** Must be either `/` followed by a name, or a name alone. The name must not be empty, must use only `A`–`Z`, `a`–`z`, `0`–`9`, `.`, `_` and `-`, and must not end with `.`. After a leading `/`, the name must not start with `.`. A layout configuration whose `suffix` breaks these constraints is invalid.
   * **Default:** `/__object__`
 
 ## Procedure
@@ -38,7 +41,7 @@ The following steps map an OCFL object identifier to an OCFL object root path. O
    Every other `,` and `;` is kept, as is every host of another scheme.
 5. If the host is not empty, start the object root path with the scheme, `_` and the host. Otherwise, start it with the scheme alone.
 6. Remove the leading `/` and one trailing `/` from the path, if present. If anything is left, append `/` and the rest of the path, as written.
-7. Append the suffix to the final pathname.
+7. Append the suffix, as written, to give the object root path.
 
 ## Example
 
