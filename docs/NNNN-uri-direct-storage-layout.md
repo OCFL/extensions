@@ -8,14 +8,13 @@
 
 ## Overview
 
-This storage root extension describes a transparent path-based OCFL storage layout. URI and path based identifiers are mapped directly to multi-level directory paths under the OCFL storage root directory.
+This storage root extension describes a transparent OCFL storage layout for objects whose identifiers are URIs. The parts of each identifier are mapped directly to a multi-level directory path under the OCFL storage root, so the storage hierarchy reads like the identifiers.
 
-This extension assumes that the OCFL object identifier is a URI or a path name which is used directly to create nested paths under the OCFL storage root. An extra directory called `__object__` is added to the path to safely ensure that OCFL object is not nested under another OCFL object.
+Every OCFL object identifier must be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1). The identifier is used directly to create nested paths under the OCFL storage root. An extra directory called `__object__` is added to the path to safely ensure that OCFL object is not nested under another OCFL object.
 
 The limitations of this layout are filesystem dependent, but are generally as follows:
 
 * The size of each directory name cannot exceed the maximum allowed directory name size (for example, 255 bytes). The maximum combined length of path name cannot exceed the maximum allowed limit (for example, 4096 bytes).
-* Object IDs cannot include characters that are illegal in directory names (for example, slash or backslash).
 * Depending on the path structure, performance may degrade as the size of a repository increases if a lot of objects are put under a single directory.
 
 ## Parameters
@@ -27,15 +26,16 @@ The limitations of this layout are filesystem dependent, but are generally as fo
 
 ## Procedure
 
-The following is an outline of the steps to map an OCFL object identifier to an OCFL object root path:
-1. If the identifier is a URI, parse the URI and identify the scheme, hostname, and path, and ignore the rest.
-  * If the URI scheme is `file://`, set the scheme to an empty string.
-  * If the URI contains hostname:
-      * Replace any occurrence of `,` character in the hostname with `_`.
-      * Replace any occurrence of `;` character in the hostname with `/`.
-  * Construct the object root path by joining the scheme and hostname, if exists, with an underscore `_`, and append the rest of the pathname verbatim.
-3. If the identifier is not a valid URI, assume that it is a pathname. Remove any leading and trailing slash `/` from it.
-4. Append the suffix to the final pathname.
+The following steps map an OCFL object identifier to an OCFL object root path. Only these steps apply. An implementation must not change the identifier in any other way, such as percent-encoding or decoding it, converting its host with IDNA, or removing dot segments, as URI and URL parsers often do.
+
+1. Split the identifier into its scheme, authority and path with the regular expression in [RFC 3986 Appendix B](https://www.rfc-editor.org/rfc/rfc3986#appendix-B), and take the host from the authority ([RFC 3986 §3.2](https://www.rfc-editor.org/rfc/rfc3986#section-3.2)). Ignore the rest.
+2. Lower-case the scheme. Here and below, lower-casing changes only the ASCII letters `A`–`Z`. Every scheme is mapped the same way; `file` is not treated specially.
+3. If the scheme is `http`, `https`, `ws`, `wss` or `ftp`, lower-case the host. Every other host is kept as written.
+4. If the URI contains a host:
+   * Replace any occurrence of `,` character in the host with `_`.
+   * Replace any occurrence of `;` character in the host with `/`.
+5. Construct the object root path by joining the scheme and host, if it exists, with an underscore `_`, and append the rest of the path verbatim.
+6. Append the suffix to the final pathname.
 
 ## Example
 
