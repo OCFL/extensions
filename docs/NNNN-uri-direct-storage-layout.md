@@ -1,17 +1,16 @@
 # OCFL Community Extension NNNN: URI Direct Storage Layout
 
-  * **Extension Name:** NNNN-uri-direct-storage-layout
-  * **Authors:** Alvin Sebastian, Peter Sefton
+  * **Extension Name:** `NNNN-uri-direct-storage-layout`
+  * **Authors:** Alvin Sebastian, Peter Sefton, John Ferlito
   * **Minimum OCFL Version:** 1.0
   * **OCFL Community Extensions Version:** 1.0
-  * **Obsoletes:** n/a
-  * **Obsoleted by:** n/a
+  * **Related to:** n/a
 
 ## Overview
 
-This storage root extension describes a transparent path-based OCFL storage layout. URI and path based identifiers are mapped directly to multi-level directory path that are direct children of the OCFL storage root directory.
+This storage root extension describes a transparent path-based OCFL storage layout. URI and path based identifiers are mapped directly to multi-level directory paths under the OCFL storage root directory.
 
-This extension assumes that the OCFL object identifier is a URI or a path name which is used directly to create nested paths under the OCFL storage root. An extra directory called `__object__` is added to the path to safely ensure that OCFL object is not nested under anoother OCFL object.
+This extension assumes that the OCFL object identifier is a URI or a path name which is used directly to create nested paths under the OCFL storage root. An extra directory called `__object__` is added to the path to safely ensure that OCFL object is not nested under another OCFL object.
 
 The limitations of this layout are filesystem dependent, but are generally as follows:
 
@@ -19,13 +18,12 @@ The limitations of this layout are filesystem dependent, but are generally as fo
 * Object IDs cannot include characters that are illegal in directory names (for example, slash or backslash).
 * Depending on the path structure, performance may degrade as the size of a repository increases if a lot of objects are put under a single directory.
 
-
 ## Parameters
 
 * **Name:** suffix
   * **Description:** The suffix to be appended to the end of the path
   * **Type:** string
-  * **Default:** "/__object__"
+  * **Default:** `/__object__`
 
 ## Procedure
 
@@ -47,7 +45,7 @@ This example demonstrates what the OCFL storage hierarchy looks like when using 
 
 #### Mappings
 
-NOTE: The [The Archive and Package (arcp) URI scheme](https://www.research.manchester.ac.uk/portal/files/76956641/arcp.html) (ARCP) is used in these examples. It allows URI IDs to be minted locally by an archive which can be used in Linked Data systems as URIs.
+NOTE: The [Archive and Package (arcp) URI scheme](https://www.research.manchester.ac.uk/portal/files/76956641/arcp.html) (ARCP) is used in these examples. It allows URI IDs to be minted locally by an archive which can be used in Linked Data systems as URIs.
 
 | Object ID | Object Root Path |
 | --- | --- |
