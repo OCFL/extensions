@@ -31,11 +31,14 @@ The following steps map an OCFL object identifier to an OCFL object root path. O
 1. Split the identifier into its scheme, authority and path with the regular expression in [RFC 3986 Appendix B](https://www.rfc-editor.org/rfc/rfc3986#appendix-B), and take the host from the authority ([RFC 3986 §3.2](https://www.rfc-editor.org/rfc/rfc3986#section-3.2)). Ignore the rest.
 2. Lower-case the scheme. Here and below, lower-casing changes only the ASCII letters `A`–`Z`. Every scheme is mapped the same way; `file` is not treated specially.
 3. If the scheme is `http`, `https`, `ws`, `wss` or `ftp`, lower-case the host. Every other host is kept as written.
-4. If the URI contains a host:
-   * Replace any occurrence of `,` character in the host with `_`.
-   * Replace any occurrence of `;` character in the host with `/`.
-5. Construct the object root path by joining the scheme and host, if it exists, with an underscore `_`, and append the rest of the path verbatim.
-6. Append the suffix to the final pathname.
+4. If the scheme is `arcp` and the host starts with one of the prefixes `name,`, `uuid,` or `ni,` defined by the [Archive and Package (arcp) URI scheme](https://datatracker.ietf.org/doc/draft-soilandreyes-arcp/) (matched ASCII case-insensitively; the host keeps its case):
+   * Replace the `,` that ends the prefix with `_`. Any later `,` is part of the value and is kept.
+   * If the prefix is `ni,`, replace the `;` between the hash algorithm and the hash value with `/`.
+
+   Every other `,` and `;` is kept, as is every host of another scheme.
+5. If the host is not empty, start the object root path with the scheme, `_` and the host. Otherwise, start it with the scheme alone.
+6. Remove the leading `/` and one trailing `/` from the path, if present. If anything is left, append `/` and the rest of the path, as written.
+7. Append the suffix to the final pathname.
 
 ## Example
 
