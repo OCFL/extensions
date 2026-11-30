@@ -10,7 +10,7 @@
 
 This storage root extension describes a transparent OCFL storage layout for objects whose identifiers are URIs. The parts of each identifier are mapped directly to a multi-level directory path under the OCFL storage root, so the storage hierarchy reads like the identifiers.
 
-Every OCFL object identifier must be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1). The identifier is used directly to create nested paths under the OCFL storage root.
+Every OCFL object identifier must be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1).
 
 Each object root path ends with the `suffix` parameter, `/__object__` by default. The suffix marks the object root, so one identifier can be the start of another (`https://example.org/a` and `https://example.org/a/b`) without one OCFL object being inside another, which OCFL forbids ([E001](https://ocfl.io/1.1/spec/#E001), [E085](https://ocfl.io/1.1/spec/#E085)). For the same reason, an identifier is an error if a directory above its object root ends with the suffix (see [Errors](#errors)): `https://example.org/a/__object__/b` would put an object inside the object root of `https://example.org/a`. The suffix can't be empty, since nesting then couldn't be ruled out from the identifier alone. The default uses double underscores because they rarely appear in real identifiers.
 
@@ -63,7 +63,7 @@ An identifier is an error if:
 * Different identifiers can share an object root path:
   * a trailing `/`: `https://example.org/a/` and `https://example.org/a`;
   * an empty authority: `file:///data/x`, `file:/data/x` and `file:data/x` all map to `file/data/x/__object__`;
-  * on a case-insensitive file system, such as the defaults on macOS and Windows, identifiers that differ only in case: `https://example.org/Item1` and `https://example.org/item1`, or `arcp://name,AuTS` and `arcp://name,auts`. The reserved-name and suffix checks compare ASCII case only.
+  * on a case-insensitive file system, such as the defaults on macOS and Windows, identifiers that differ only in case: `https://example.org/Item1` and `https://example.org/item1`, or `arcp://name,AuTS` and `arcp://name,auts`.
 
   This extension doesn't require an implementation to detect a shared object root; one that doesn't will write the second object into the first object's root. An implementation may compare the `id` in the existing object's inventory and refuse the second identifier. Whoever mints identifiers should avoid these cases.
 * Identifiers that name the same resource can still be different objects: `https://bücher.example/a` and `https://xn--bcher-kva.example/a` are not converted with IDNA, so they map to different object roots.
@@ -72,28 +72,37 @@ An identifier is an error if:
 * The full path of an object root includes the storage root's own path, so this extension can't check it against a file system's path length limit (for example, 260 characters by default on Windows).
 * Performance may degrade as a repository grows if many objects are put under a single directory.
 
-## Example
+## Examples
 
-### Example 1
+### Example 1: default configuration
 
-This example demonstrates what the OCFL storage hierarchy looks like when using the default configuration.
+This example shows the storage hierarchy with the default `suffix`. The [Archive and Package (arcp) URI scheme](https://datatracker.ietf.org/doc/draft-soilandreyes-arcp/) is used in most rows: it lets an archive mint URIs locally.
+
+#### Parameters
+
+```json
+{
+    "extensionName": "NNNN-uri-direct-storage-layout"
+}
+```
 
 #### Mappings
 
-NOTE: The [Archive and Package (arcp) URI scheme](https://www.research.manchester.ac.uk/portal/files/76956641/arcp.html) (ARCP) is used in these examples. It allows URI IDs to be minted locally by an archive which can be used in Linked Data systems as URIs.
-
-| Object ID | Object Root Path |
-| --- | --- |
-| https://example.com/a | `https_example.com/a/__object__` |
-| https://example.com/a/b.c | `https_example.com/a/b.c/__object__` |
-| https://doi.org/10.3897/rio.8.e93937 | `https_doi.org/10.3897/rio.8.e93937/__object__` |
-| arcp://name,md/a/b/c | `arcp_name_md/a/b/c/__object__` |
-| arcp://ni,sha-256;f4OxZX_x_FO5LcGBSKHWXfwtSx-j1ncoSt3SABJtkGk/ | `arcp_ni_sha-256/f4OxZX_x_FO5LcGBSKHWXfwtSx-j1ncoSt3SABJtkGk/__object__` |
-| file:///temp/a/b | `temp/a/b/__object__` |
-| file://temp/a/b | `temp/a/b/__object__` |
-| //a/b/c | `a/b/c/__object__` |
-| /a/b/c | `a/b/c/__object__` |
-| a/b/c | `a/b/c/__object__` |
+| Object ID | Object Root Path | Notes |
+| --- | --- | --- |
+| `arcp://name,corpus-a` | `arcp_name_corpus-a/__object__` | A host alone is enough. |
+| `arcp://name,corpus-a/item-1` | `arcp_name_corpus-a/item-1/__object__` | Starts with the id above; the suffix keeps the two objects apart. |
+| `arcp://name,doi10.25910%2Fjkwy-wk76/InteractiveDiscourse/6375` | `arcp_name_doi10.25910%2Fjkwy-wk76/InteractiveDiscourse/6375/__object__` | Percent escapes are kept as written. |
+| `arcp://name,smith,jones/letters` | `arcp_name_smith,jones/letters/__object__` | Only the `,` after the arcp prefix becomes `_`. |
+| `arcp://name,corpus;v2/item` | `arcp_name_corpus;v2/item/__object__` | `;` is kept outside `ni,` hosts. |
+| `arcp://ni,sha-256;f4OxZX_x_FO5LcGBSKHWXfwtSx-j1ncoSt3SABJtkGk/` | `arcp_ni_sha-256/f4OxZX_x_FO5LcGBSKHWXfwtSx-j1ncoSt3SABJtkGk/__object__` | In a `ni,` host the `;` after the algorithm becomes `/`; a trailing `/` is dropped. |
+| `ARCP://name,AuTS/Item` | `arcp_name_AuTS/Item/__object__` | Scheme lower-cased; arcp host and path kept as written. |
+| `HTTPS://Example.COM/a/B.c` | `https_example.com/a/B.c/__object__` | DNS host lower-cased; path kept as written. |
+| `https://doi.org/10.3897/rio.8.e93937` | `https_doi.org/10.3897/rio.8.e93937/__object__` | |
+| `https://bücher.example/a` | `https_bücher.example/a/__object__` | No IDNA: Unicode hosts are kept. |
+| `file:///data/a/b` | `file/data/a/b/__object__` | Empty host: `<scheme>/<path>`. `file` is not special. |
+| `file://temp/a/b` | `file_temp/a/b/__object__` | |
+| `urn:isbn:9780141036144` | `urn/isbn:9780141036144/__object__` | No host. `:` is not allowed on Windows (see Limitations). |
 
 #### Storage Hierarchy
 
@@ -101,30 +110,32 @@ NOTE: The [Archive and Package (arcp) URI scheme](https://www.research.mancheste
 [storage_root]/
 ├── 0=ocfl_1.0
 ├── ocfl_layout.json
-├── https_example.com
-│   └── a
-│       ├── __object__
-│       │   ├── 0=ocfl_object_1.0
-│       │   ├── inventory.json
-│       │   ├── inventory.json.sha512
-│       │   └── v1 [...]
-│       └── b.c
-│           └── __object__
+├── arcp_name_corpus-a/
+│   ├── __object__/
+│   │   ├── 0=ocfl_object_1.0
+│   │   ├── inventory.json
+│   │   ├── inventory.json.sha512
+│   │   └── v1 [...]
+│   └── item-1/
+│       └── __object__/
+│           ├── 0=ocfl_object_1.0
+│           ├── inventory.json
+│           ├── inventory.json.sha512
+│           └── v1 [...]
+├── https_example.com/
+│   └── a/
+│       └── B.c/
+│           └── __object__/
 │               ├── 0=ocfl_object_1.0
 │               ├── inventory.json
 │               ├── inventory.json.sha512
 │               └── v1 [...]
-├── arcp_name_md
-│   └── a
-│       └── b
-│           └── c
-│               └── __object__ [...]
-[...]
+└── [...]
 ```
 
-### Example 2
+### Example 2: custom suffix
 
-This example demonstrates the effect of using a custom `suffix` to change the default `/__object__` name convention as the leaf directory that contains an OCFL Object. If set to an empty string, the user must ensure that all the supplied URIs have a structure that does not allow nested objects.
+This example uses a `suffix` without a leading `/`, so it is appended to the last directory name.
 
 #### Parameters
 
@@ -137,11 +148,12 @@ This example demonstrates the effect of using a custom `suffix` to change the de
 
 #### Mappings
 
-| Object ID | Object Root Path | Notes
+| Object ID | Object Root Path | Notes |
 | --- | --- | --- |
-| /a/b | `a/b.object` | |
-| /a/b/c | `a/b/c.object` | |
-| /a/b/c2 | `a/b/c2.object` | |
+| `https://example.org/a` | `https_example.org/a.object` | |
+| `https://example.org/a/b` | `https_example.org/a/b.object` | Sits beside `a.object`, not inside it. |
+| `https://example.org/a/b/c` | `https_example.org/a/b/c.object` | |
+| `https://example.org/a/b.object/c` | error | A directory above the object root ends with the suffix. |
 
 #### Storage Hierarchy
 
@@ -149,22 +161,43 @@ This example demonstrates the effect of using a custom `suffix` to change the de
 [storage_root]/
 ├── 0=ocfl_1.0
 ├── ocfl_layout.json
-├── a
-│   ├── b.object
-│   │   ├── 0=ocfl_object_1.0
-│   │   ├── inventory.json
-│   │   ├── inventory.json.sha512
-│   │   └── v1 [...]
-│   └── b
-│       ├── c.object
-│       │   ├── 0=ocfl_object_1.0
-│       │   ├── inventory.json
-│       │   ├── inventory.json.sha512
-│       │   └── v1 [...]
-│       └── c2.object
-│           ├── 0=ocfl_object_1.0
-│           ├── inventory.json
-│           ├── inventory.json.sha512
-│           └── v1 [...]
-[...]
+└── https_example.org/
+    ├── a.object/
+    │   ├── 0=ocfl_object_1.0
+    │   ├── inventory.json
+    │   ├── inventory.json.sha512
+    │   └── v1 [...]
+    └── a/
+        ├── b.object/
+        │   ├── 0=ocfl_object_1.0
+        │   ├── inventory.json
+        │   ├── inventory.json.sha512
+        │   └── v1 [...]
+        └── b/
+            └── c.object/
+                ├── 0=ocfl_object_1.0
+                ├── inventory.json
+                ├── inventory.json.sha512
+                └── v1 [...]
 ```
+
+### Example 3: ids that are errors
+
+With the default configuration, each of these ids is an error, and no object root is produced.
+
+| Object ID | Why it is an error |
+| --- | --- |
+| `a/b/c` | Not a URI: no scheme. |
+| `C:\data\x` | A character a URI does not allow (`\`). |
+| `https://example.org/a%2` | `%` not followed by two hex digits. |
+| `https://example.org/a%2fb` | Percent escape with lower-case hex (`%2F` is the allowed form). Escaping an unreserved character, such as `%41` for `A`, is also an error. |
+| `https://example.org/a?v=1` | Has a query or a fragment (`?` or `#`). |
+| `https://example.org:8080/a` | Has userinfo, a port or an IP-literal host. |
+| `https://example.org/a//b` | Empty path segment. |
+| `https://example.org/a/../b` | `.` or `..` segment. |
+| `arcp://name,/a` | Empty arcp `name,` value. |
+| `urn:` | No host and no path. |
+| `ocfl://layout.json` | Object root starts with `ocfl_` (`ocfl_layout.json`). |
+| `https://example.org/café` written as `e` + U+0301 | Not in NFC. |
+| `arcp://name,` + 251 × `a` | Object root segment `arcp_name_…` is over 255 bytes. |
+| `https://example.org/a/__object__/b` | A directory above the object root ends with the suffix. |
