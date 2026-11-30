@@ -12,7 +12,7 @@ This storage root extension describes a transparent OCFL storage layout for obje
 
 Every OCFL object identifier must be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1). The identifier is used directly to create nested paths under the OCFL storage root.
 
-Each object root path ends with the `suffix` parameter, `/__object__` by default. The suffix marks the object root, so one identifier can be the start of another (`https://example.org/a` and `https://example.org/a/b`) without one OCFL object being inside another, which OCFL forbids ([E001](https://ocfl.io/1.1/spec/#E001), [E085](https://ocfl.io/1.1/spec/#E085)). For the same reason, an identifier is an error if a directory above its object root ends with the suffix: `https://example.org/a/__object__/b` would put an object inside the object root of `https://example.org/a`. The suffix can't be empty, since nesting then couldn't be ruled out from the identifier alone. The default uses double underscores because they rarely appear in real identifiers.
+Each object root path ends with the `suffix` parameter, `/__object__` by default. The suffix marks the object root, so one identifier can be the start of another (`https://example.org/a` and `https://example.org/a/b`) without one OCFL object being inside another, which OCFL forbids ([E001](https://ocfl.io/1.1/spec/#E001), [E085](https://ocfl.io/1.1/spec/#E085)). For the same reason, an identifier is an error if a directory above its object root ends with the suffix (see [Errors](#errors)): `https://example.org/a/__object__/b` would put an object inside the object root of `https://example.org/a`. The suffix can't be empty, since nesting then couldn't be ruled out from the identifier alone. The default uses double underscores because they rarely appear in real identifiers.
 
 The limitations of this layout are filesystem dependent, but are generally as follows:
 
@@ -31,7 +31,7 @@ The limitations of this layout are filesystem dependent, but are generally as fo
 
 The following steps map an OCFL object identifier to an OCFL object root path. Only these steps apply. An implementation must not change the identifier in any other way, such as percent-encoding or decoding it, converting its host with IDNA, or removing dot segments, as URI and URL parsers often do.
 
-1. Split the identifier into its scheme, authority and path with the regular expression in [RFC 3986 Appendix B](https://www.rfc-editor.org/rfc/rfc3986#appendix-B), and take the host from the authority ([RFC 3986 §3.2](https://www.rfc-editor.org/rfc/rfc3986#section-3.2)). Ignore the rest.
+1. Split the identifier into its scheme, authority and path with the regular expression in [RFC 3986 Appendix B](https://www.rfc-editor.org/rfc/rfc3986#appendix-B). The authority is the host ([RFC 3986 §3.2.2](https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2)); an identifier with userinfo, a port, a query or a fragment is an error.
 2. Lower-case the scheme. Here and below, lower-casing changes only the ASCII letters `A`–`Z`. Every scheme is mapped the same way; `file` is not treated specially.
 3. If the scheme is `http`, `https`, `ws`, `wss` or `ftp`, lower-case the host. Every other host is kept as written.
 4. If the scheme is `arcp` and the host starts with one of the prefixes `name,`, `uuid,` or `ni,` defined by the [Archive and Package (arcp) URI scheme](https://datatracker.ietf.org/doc/draft-soilandreyes-arcp/) (matched ASCII case-insensitively; the host keeps its case):
@@ -42,6 +42,26 @@ The following steps map an OCFL object identifier to an OCFL object root path. O
 5. If the host is not empty, start the object root path with the scheme, `_` and the host. Otherwise, start it with the scheme alone.
 6. Remove the leading `/` and one trailing `/` from the path, if present. If anything is left, append `/` and the rest of the path, as written.
 7. Append the suffix, as written, to give the object root path.
+8. If the identifier or its object root path matches any rule in [Errors](#errors), the identifier is an error: it has no object root path, and the object must not be stored.
+
+## Errors
+
+An identifier is an error if:
+
+1. It doesn't start with a scheme and `:` ([RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1): a letter, then letters, digits, `+`, `-` or `.`), so it isn't a URI.
+2. It contains a character that RFC 3986 doesn't allow in a URI: space, `"`, `<`, `>`, `\`, `^`, `` ` ``, `{`, `|`, `}`, a control character (U+0000–U+001F or U+007F), or `[` or `]` outside the host. Non-ASCII characters are allowed, as in IRIs ([RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)).
+3. It contains a `%` that isn't followed by two hexadecimal digits.
+4. It contains a percent escape with lower-case hexadecimal digits (`%2f`) or one that encodes an unreserved character (`%41` for `A`, `%2E` for `.`). [RFC 3986 §2.1](https://www.rfc-editor.org/rfc/rfc3986#section-2.1) and [§2.3](https://www.rfc-editor.org/rfc/rfc3986#section-2.3) make these equivalent to other forms, so each URI has only one form here.
+5. It has a query or a fragment, even an empty one: it contains `?` or `#`.
+6. Its authority has userinfo (`@`), a port (`:`, even with no number) or an IP-literal host (`[…]`).
+7. Its path has an empty segment, other than a single trailing `/` (`https://example.org/a//b`).
+8. A path segment is `.` or `..`.
+9. Its scheme is `arcp` and its host (prefix matched ASCII case-insensitively) is `name,` or `uuid,` with nothing after it, or starts with `ni,` without a non-empty hash algorithm, `;` and non-empty hash value.
+10. It has neither a host nor a path (`urn:`, `arcp://`, `file:///`).
+11. The first segment of its object root path is `extensions` or starts with `ocfl_`, compared ASCII case-insensitively. OCFL reserves these names in the storage root.
+12. It isn't in Unicode Normalization Form C (NFC), as [RFC 3987 §5.3.2.2](https://www.rfc-editor.org/rfc/rfc3987#section-5.3.2.2) recommends for IRIs.
+13. A segment of its object root path is longer than 255 bytes in UTF-8.
+14. A directory above its object root ends with the suffix, compared ASCII case-insensitively (`https://example.org/a/__object__/b`, `https://example.org/a/__OBJECT__`). That directory could be another identifier's object root.
 
 ## Example
 
