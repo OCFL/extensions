@@ -12,7 +12,7 @@ This storage root extension describes a transparent OCFL storage layout for obje
 
 Every OCFL object identifier must be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1).
 
-Each object root path ends with the `suffix` parameter, `/__object__` by default. The suffix marks the object root, so one identifier can be the start of another (`https://example.org/a` and `https://example.org/a/b`) without one OCFL object being inside another, which OCFL forbids ([E001](https://ocfl.io/1.1/spec/#E001), [E085](https://ocfl.io/1.1/spec/#E085)). For the same reason, an identifier is an error if a directory above its object root ends with the suffix (see [Errors](#errors)): `https://example.org/a/__object__/b` would put an object inside the object root of `https://example.org/a`. The suffix can't be empty, since nesting then couldn't be ruled out from the identifier alone. The default uses double underscores because they rarely appear in real identifiers.
+Each object root path ends with the `suffix` parameter, `/__object__` by default. The suffix marks the object root, so one identifier can be the start of another (`https://example.org/a` and `https://example.org/a/b`) without one OCFL object being inside another, which OCFL forbids ([E001](https://ocfl.io/1.0/spec/#E001), [E085](https://ocfl.io/1.0/spec/#E085)). For the same reason, an identifier is an error if a directory above its object root ends with the suffix (see [Errors](#errors)): `https://example.org/a/__object__/b` would put an object inside the object root of `https://example.org/a`. The suffix can't be empty, since nesting then couldn't be ruled out from the identifier alone. The default uses double underscores because they rarely appear in real identifiers.
 
 ## Parameters
 
@@ -67,7 +67,7 @@ An identifier is an error if:
 
   This extension doesn't require an implementation to detect a shared object root; one that doesn't will write the second object into the first object's root. An implementation may compare the `id` in the existing object's inventory and refuse the second identifier. Whoever mints identifiers should avoid these cases.
 * Identifiers that name the same resource can still be different objects: `https://bücher.example/a` and `https://xn--bcher-kva.example/a` are not converted with IDNA, so they map to different object roots.
-* OCFL allows other files at the top of the storage root ([OCFL §4.1](https://ocfl.io/1.1/spec/#root-structure)). Such a file blocks identifiers whose object root path starts with its name: a file `notes.md` blocks `notes.md:x`. Implementations may refuse these identifiers.
+* OCFL allows other files at the top of the storage root ([OCFL §4.1](https://ocfl.io/1.0/spec/#root-structure)). Such a file blocks identifiers whose object root path starts with its name: a file `notes.md` blocks `notes.md:x`. Implementations may refuse these identifiers.
 * Some identifiers can't be stored on Windows: `:` and `*` are allowed in identifiers but not in Windows file names (`urn:isbn:9780141036144` maps to `urn/isbn:9780141036144/__object__`), nor are directory names ending in `.` or device names such as `CON` and `NUL`.
 * The full path of an object root includes the storage root's own path, so this extension can't check it against a file system's path length limit (for example, 260 characters by default on Windows).
 * Performance may degrade as a repository grows if many objects are put under a single directory.
