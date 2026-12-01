@@ -57,7 +57,7 @@ An identifier is an error if:
 6. Its authority has userinfo (`@`), a port (`:`, even with no number) or an IP-literal host (`[…]`).
 7. Its path has an empty segment, other than the one a single trailing `/` leaves (`https://example.org/a//b`, `https://example.org//a`).
 8. A segment of its object root path is `.` or `..` (`https://example.org/a/../b`, `arcp://ni,sha-256;..`).
-9. Its scheme is `arcp` and its host (prefix matched ASCII case-insensitively) is `name,` or `uuid,` with nothing after it, or starts with `ni,` without a non-empty hash algorithm, `;` and non-empty hash value.
+9. Its scheme is `arcp` and its host (prefix matched ASCII case-insensitively) is `name,` or `uuid,` with nothing after it, or starts with `ni,` without a non-empty hash algorithm, `;` and a non-empty hash value.
 10. It has no host, or an empty one, and nothing is left of its path after step 6 of the Procedure (`urn:`, `arcp://`, `file:///`).
 11. The first segment of its object root path is `extensions` or starts with `ocfl_`, compared ASCII case-insensitively. OCFL reserves these names in the storage root.
 12. It isn't in Unicode Normalization Form C (NFC), as [RFC 3987 §5.3.2.2](https://www.rfc-editor.org/rfc/rfc3987#section-5.3.2.2) recommends for IRIs.
@@ -74,7 +74,7 @@ An identifier is an error if:
   This extension doesn't require an implementation to detect a shared object root; one that doesn't will write the second object into the first object's root. An implementation MAY compare the `id` in the existing object's inventory and refuse the second identifier. Whoever mints identifiers SHOULD avoid these cases.
 * Identifiers that name the same resource can still be different objects: `https://bücher.example/a` and `https://xn--bcher-kva.example/a` are not converted with IDNA, so they map to different object roots.
 * OCFL allows other files at the top of the storage root ([OCFL §4.1](https://ocfl.io/1.0/spec/#root-structure)). Such a file blocks identifiers whose object root path starts with its name: a file `notes.md` blocks `notes.md:x`. Implementations MAY refuse these identifiers.
-* Some identifiers can't be stored on Windows: `:` and `*` are allowed in identifiers but not in Windows file names (`urn:isbn:9780141036144` maps to `urn/isbn:9780141036144/__object__`), nor are directory names ending in `.` or device names such as `CON` and `NUL`.
+* Some identifiers can't be stored on Windows, whose file names can't contain `:` or `*` (both allowed in identifiers: `urn:isbn:9780141036144` maps to `urn/isbn:9780141036144/__object__`), end in `.`, or be device names such as `CON` and `NUL`.
 * The full path of an object root includes the storage root's own path, so this extension can't check it against a file system's path length limit (for example, 260 characters by default on Windows).
 * Performance may degrade as a repository grows if many objects are put under a single directory.
 
