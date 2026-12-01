@@ -10,21 +10,27 @@
 
 This storage root extension describes a transparent OCFL storage layout for objects whose identifiers are URIs. The parts of each identifier are mapped directly to a multi-level directory path under the OCFL storage root, so the storage hierarchy reads like the identifiers.
 
-Every OCFL object identifier must be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1).
+Every OCFL object identifier MUST be a URI: it starts with a scheme and `:`, as defined in [RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1).
 
-Each object root path ends with the `suffix` parameter, `/__object__` by default. The suffix marks the object root, so one identifier can be the start of another (`https://example.org/a` and `https://example.org/a/b`) without one OCFL object being inside another, which OCFL forbids ([E001](https://ocfl.io/1.0/spec/#E001), [E085](https://ocfl.io/1.0/spec/#E085)). For the same reason, an identifier is an error if a directory above its object root ends with the suffix (see [Errors](#errors)): `https://example.org/a/__object__/b` would put an object inside the object root of `https://example.org/a`. The suffix can't be empty, since nesting then couldn't be ruled out from the identifier alone. The default uses double underscores because they rarely appear in real identifiers.
+Each object root path ends with the `suffix` parameter, `/__object__` by default, which marks the object root (see [Details](#details)).
+
+### Details
+
+Marking the object root lets one identifier be the start of another (`https://example.org/a` and `https://example.org/a/b`) without one OCFL object being inside another, which OCFL forbids ([E001](https://ocfl.io/1.0/spec/#E001), [E085](https://ocfl.io/1.0/spec/#E085)). For the same reason, an identifier is an error if a directory above its object root ends with the suffix (see [Errors](#errors)): `https://example.org/a/__object__/b` would put an object inside the object root of `https://example.org/a`. The suffix can't be empty, since nesting then couldn't be ruled out from the identifier alone. The default uses double underscores because they rarely appear in real identifiers.
 
 ## Parameters
 
-* **Name:** suffix
+### Summary
+
+* **Name:** `suffix`
   * **Description:** Appended, as written, to the path mapped from the identifier to give the object root path. With a leading `/` it adds a directory (`/__object__`: `a/b/__object__`); without one it extends the last directory name (`.object`: `a/b.object`).
   * **Type:** string
-  * **Constraints:** Must be either `/` followed by a name, or a name alone. The name must not be empty, must use only `A`–`Z`, `a`–`z`, `0`–`9`, `.`, `_` and `-`, and must not end with `.`. After a leading `/`, the name must not start with `.`. A layout configuration whose `suffix` breaks these constraints is invalid.
+  * **Constraints:** MUST be either `/` followed by a name, or a name alone. The name MUST NOT be empty, MUST use only `A`–`Z`, `a`–`z`, `0`–`9`, `.`, `_` and `-`, and MUST NOT end with `.`. After a leading `/`, the name MUST NOT start with `.`. A layout configuration whose `suffix` breaks these constraints is invalid.
   * **Default:** `/__object__`
 
 ## Procedure
 
-The following steps map an OCFL object identifier to an OCFL object root path. Only these steps apply. An implementation must not change the identifier in any other way, such as percent-encoding or decoding it, converting its host with IDNA, or removing dot segments, as URI and URL parsers often do. A segment is a part of a path between `/` characters; a leading `/` doesn't start an empty segment.
+The following steps map an OCFL object identifier to an OCFL object root path. Only these steps apply. An implementation MUST NOT change the identifier in any other way, such as percent-encoding or decoding it, converting its host with IDNA, or removing dot segments, as URI and URL parsers often do. A segment is a part of a path between `/` characters; a leading `/` doesn't start an empty segment.
 
 1. Split the identifier into its scheme, authority and path with the regular expression in [RFC 3986 Appendix B](https://www.rfc-editor.org/rfc/rfc3986#appendix-B). The authority is the host ([RFC 3986 §3.2.2](https://www.rfc-editor.org/rfc/rfc3986#section-3.2.2)); an identifier with userinfo, a port, a query or a fragment is an error.
 2. Lower-case the scheme. Here and below, lower-casing changes only the ASCII letters `A`–`Z`. Every scheme is mapped the same way; `file` is not treated specially.
@@ -37,7 +43,7 @@ The following steps map an OCFL object identifier to an OCFL object root path. O
 5. If there is a host and it isn't empty, start the object root path with the scheme, `_` and the host. Otherwise, start it with the scheme alone.
 6. Remove the leading `/` and one trailing `/` from the path, if present. If anything is left, append `/` and the rest of the path, as written.
 7. Append the suffix, as written, to give the object root path.
-8. If the identifier or its object root path matches any rule in [Errors](#errors), the identifier is an error: it has no object root path, and the object must not be stored.
+8. If the identifier or its object root path matches any rule in [Errors](#errors), the identifier is an error: it has no object root path, and the object MUST NOT be stored.
 
 ## Errors
 
@@ -65,9 +71,9 @@ An identifier is an error if:
   * an empty authority: `file:///data/x`, `file:/data/x` and `file:data/x` all map to `file/data/x/__object__`;
   * on a case-insensitive file system, such as the defaults on macOS and Windows, identifiers that differ only in case: `https://example.org/Item1` and `https://example.org/item1`, or `arcp://name,AuTS` and `arcp://name,auts`.
 
-  This extension doesn't require an implementation to detect a shared object root; one that doesn't will write the second object into the first object's root. An implementation may compare the `id` in the existing object's inventory and refuse the second identifier. Whoever mints identifiers should avoid these cases.
+  This extension doesn't require an implementation to detect a shared object root; one that doesn't will write the second object into the first object's root. An implementation MAY compare the `id` in the existing object's inventory and refuse the second identifier. Whoever mints identifiers SHOULD avoid these cases.
 * Identifiers that name the same resource can still be different objects: `https://bücher.example/a` and `https://xn--bcher-kva.example/a` are not converted with IDNA, so they map to different object roots.
-* OCFL allows other files at the top of the storage root ([OCFL §4.1](https://ocfl.io/1.0/spec/#root-structure)). Such a file blocks identifiers whose object root path starts with its name: a file `notes.md` blocks `notes.md:x`. Implementations may refuse these identifiers.
+* OCFL allows other files at the top of the storage root ([OCFL §4.1](https://ocfl.io/1.0/spec/#root-structure)). Such a file blocks identifiers whose object root path starts with its name: a file `notes.md` blocks `notes.md:x`. Implementations MAY refuse these identifiers.
 * Some identifiers can't be stored on Windows: `:` and `*` are allowed in identifiers but not in Windows file names (`urn:isbn:9780141036144` maps to `urn/isbn:9780141036144/__object__`), nor are directory names ending in `.` or device names such as `CON` and `NUL`.
 * The full path of an object root includes the storage root's own path, so this extension can't check it against a file system's path length limit (for example, 260 characters by default on Windows).
 * Performance may degrade as a repository grows if many objects are put under a single directory.
@@ -80,9 +86,12 @@ This example shows the storage hierarchy with the default `suffix`. The [Archive
 
 #### Parameters
 
+It is not necessary to specify any parameters to use the default configuration. However, if you were to do so, it would look like the following:
+
 ```json
 {
-    "extensionName": "NNNN-uri-direct-storage-layout"
+    "extensionName": "NNNN-uri-direct-storage-layout",
+    "suffix": "/__object__"
 }
 ```
 
@@ -91,7 +100,7 @@ This example shows the storage hierarchy with the default `suffix`. The [Archive
 | Object ID | Object Root Path | Notes |
 | --- | --- | --- |
 | `arcp://name,corpus-a` | `arcp_name_corpus-a/__object__` | A host alone is enough. |
-| `arcp://name,corpus-a/item-1` | `arcp_name_corpus-a/item-1/__object__` | Starts with the id above; the suffix keeps the two objects apart. |
+| `arcp://name,corpus-a/item-1` | `arcp_name_corpus-a/item-1/__object__` | Starts with the identifier above; the suffix keeps the two objects apart. |
 | `arcp://name,doi10.25910%2Fjkwy-wk76/InteractiveDiscourse/6375` | `arcp_name_doi10.25910%2Fjkwy-wk76/InteractiveDiscourse/6375/__object__` | Percent escapes are kept as written. |
 | `arcp://name,smith,jones/letters` | `arcp_name_smith,jones/letters/__object__` | Only the `,` after the arcp prefix becomes `_`. |
 | `arcp://name,corpus;v2/item` | `arcp_name_corpus;v2/item/__object__` | `;` is kept outside `ni,` hosts. |
@@ -110,6 +119,9 @@ This example shows the storage hierarchy with the default `suffix`. The [Archive
 [storage_root]/
 ├── 0=ocfl_1.0
 ├── ocfl_layout.json
+├── extensions/
+│   └── NNNN-uri-direct-storage-layout/
+│       └── config.json
 ├── arcp_name_corpus-a/
 │   ├── __object__/
 │   │   ├── 0=ocfl_object_1.0
@@ -161,6 +173,9 @@ This example uses a `suffix` without a leading `/`, so it is appended to the las
 [storage_root]/
 ├── 0=ocfl_1.0
 ├── ocfl_layout.json
+├── extensions/
+│   └── NNNN-uri-direct-storage-layout/
+│       └── config.json
 └── https_example.org/
     ├── a.object/
     │   ├── 0=ocfl_object_1.0
@@ -181,9 +196,9 @@ This example uses a `suffix` without a leading `/`, so it is appended to the las
                 └── v1 [...]
 ```
 
-### Example 3: ids that are errors
+### Example 3: identifiers that are errors
 
-With the default configuration, each of these ids is an error, and no object root is produced.
+With the default configuration, each of these identifiers is an error, and no object root is produced.
 
 | Object ID | Why it is an error |
 | --- | --- |
