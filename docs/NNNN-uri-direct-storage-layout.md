@@ -50,7 +50,7 @@ The following steps map an OCFL object identifier to an OCFL object root path. O
 An identifier is an error if:
 
 1. It doesn't start with a scheme and `:` ([RFC 3986 §3.1](https://www.rfc-editor.org/rfc/rfc3986#section-3.1): a letter, then letters, digits, `+`, `-` or `.`), so it isn't a URI.
-2. It contains a character that RFC 3986 doesn't allow in a URI: space, `"`, `<`, `>`, `\`, `^`, `` ` ``, `{`, `|`, `}`, a control character (U+0000–U+001F or U+007F), or `[` or `]` outside the host. Every non-ASCII character is allowed, so the identifier may be an IRI ([RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)).
+2. It contains a character that RFC 3986 doesn't allow in a URI: space, `"`, `<`, `>`, `\`, `^`, `` ` ``, `{`, `|`, `}`, a control character (U+0000–U+001F or U+007F), or `[` or `]` outside the host, or it isn't valid Unicode (for example, it contains a lone surrogate). Every other non-ASCII character is allowed, so the identifier may be an IRI ([RFC 3987](https://www.rfc-editor.org/rfc/rfc3987)).
 3. It contains a `%` that isn't followed by two hexadecimal digits.
 4. It contains a percent escape with lower-case hexadecimal digits (`%2f`) or one that encodes an unreserved character (`%41` for `A`, `%2E` for `.`). [RFC 3986 §2.1](https://www.rfc-editor.org/rfc/rfc3986#section-2.1) and [§2.3](https://www.rfc-editor.org/rfc/rfc3986#section-2.3) make these equivalent to other forms, so each URI has only one form here.
 5. It has a query or a fragment, even an empty one: it contains `?` or `#`.
@@ -205,6 +205,7 @@ With the default configuration, each of these identifiers is an error, and no ob
 | --- | --- |
 | `a/b/c` | Not a URI: no scheme. |
 | `C:\data\x` | A character a URI does not allow (`\`). |
+| `https://example.org/a` + U+D800 | Not valid Unicode: a lone surrogate. |
 | `https://example.org/a%2` | `%` not followed by two hex digits. |
 | `https://example.org/a%2fb` | Percent escape with lower-case hex (`%2F` is the allowed form). Escaping an unreserved character, such as `%41` for `A`, is also an error. |
 | `https://example.org/a?v=1` | Has a query or a fragment (`?` or `#`). |
