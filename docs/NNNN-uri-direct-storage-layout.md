@@ -69,6 +69,7 @@ An identifier is an error if:
 * Different identifiers can share an object root path:
   * a trailing `/`: `https://example.org/a/` and `https://example.org/a`;
   * an empty authority: `file:///data/x`, `file:/data/x` and `file:data/x` all map to `file/data/x/__object__`;
+  * an arcp prefix written with `_`: `arcp://name,x` and `arcp://name_x` both map to `arcp_name_x/__object__`, and `arcp://ni,sha-256;abc` and `arcp://ni_sha-256/abc` both map to `arcp_ni_sha-256/abc/__object__`;
   * on a case-insensitive file system, such as the defaults on macOS and Windows, identifiers that differ only in case: `https://example.org/Item1` and `https://example.org/item1`, or `arcp://name,AuTS` and `arcp://name,auts`.
 
   This extension doesn't require an implementation to detect a shared object root; one that doesn't will write the second object into the first object's root. An implementation MAY compare the `id` in the existing object's inventory and refuse the second identifier. Whoever mints identifiers SHOULD avoid these cases.
